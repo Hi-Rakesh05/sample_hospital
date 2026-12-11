@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: carepoint-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: carepoint
+      POSTGRES_USER: carepoint_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carepoint_user -d carepoint"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: carepoint-app
+    restart: unless-stopped
+    ports:
+      - "80:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      COOKIE_SECURE: "false"
+      DATABASE_URL: postgresql://carepoint_user:${POSTGRES_PASSWORD}@db:5432/carepoint
+      SESSION_SECRET: ${SESSION_SECRET}
+      PGSSL: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
